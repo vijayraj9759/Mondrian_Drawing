@@ -15,7 +15,7 @@ const breakHorizontally = function (tile, colorPalatte) {
   }
 
   return horizontalTiles;
-}
+};
 
 const breakVertically = function (tile, colorPalatte) {
   const veritcalTiles = [];
@@ -33,44 +33,52 @@ const breakVertically = function (tile, colorPalatte) {
 
   return veritcalTiles;
 }
-const generateTiles = function (tiles, currentTile, depth, colorPalatte) {
-  if (depth < 1) {
-    tiles.push(currentTile);
-    return tiles;
-  }
 
-  const verticalBreak = Math.random() < 0.5;
-  const horizontalBreak = Math.random() < 0.5;
-
-  if (!(horizontalBreak || verticalBreak)) {
-    tiles.push(currentTile);
-    return tiles;
-  }
-
-  let tilesToPush = [];
+const breakTile = function (currentTile, horizontalBreak, verticalBreak, colorPalatte) {
+  let patternTiles = [];
 
   if (verticalBreak) {
-    tilesToPush.push(...breakVertically(currentTile, colorPalatte));
+    patternTiles.push(...breakVertically(currentTile, colorPalatte));
   }
 
   if (horizontalBreak) {
-    if (tilesToPush.length === 0) {
-      tilesToPush.push(...breakHorizontally(currentTile, colorPalatte));
+    if (patternTiles.length > 0) {
+      const horizontalTiles = [];
+
+      for (const tile of patternTiles) {
+        horizontalTiles.push(...breakHorizontally(tile, colorPalatte));
+      }
+
+      patternTiles = horizontalTiles;
     }
     else {
-      const temp = [];
-      for (const tile of tilesToPush) {
-        temp.push(...breakHorizontally(tile, colorPalatte))
-      }
-      tilesToPush = temp;
+      patternTiles.push(...breakHorizontally(currentTile, colorPalatte));
     }
   }
 
-  for (const tile of tilesToPush) {
-    generateTiles(tiles, tile, depth - 1, colorPalatte);
+  return patternTiles;
+}
+
+const generatePattern = function (pattern, currentTile, depth) {
+  if (depth < 1) {
+    pattern.tiles.push(currentTile);
+    return pattern;
   }
 
-  return tiles;
+  const verticalBreak = Math.random() < 0.3;
+  const horizontalBreak = Math.random() < 0.5;
+
+  if (!(horizontalBreak || verticalBreak)) {
+    return generatePattern(pattern, currentTile, depth - 1)
+  }
+
+  const patternTiles = breakTile(currentTile, horizontalBreak, verticalBreak, pattern.colorPalatte);
+
+  for (const tile of patternTiles) {
+    generatePattern(pattern, tile, depth - 1);
+  }
+
+  return pattern;
 };
 
 function setup() {
@@ -82,11 +90,11 @@ function setup() {
   r.SetTargetFPS(FPS);
 
   const colorPalatte = {
-    0: r.BLACK,
-    1: r.BLUE,
-    2: r.GOLD,
-    3: r.PINK,
-    4: r.ORANGE,
+    0: r.RED,
+    1: r.YELLOW,
+    2: r.BLUE,
+    3: r.WHITE,
+    4: r.GRAY,
   };
 
   const initialTile = {
@@ -97,22 +105,23 @@ function setup() {
     color: r.YELLOW
   }
 
-  let tiles = [];
-  tiles = generateTiles(tiles, initialTile, 4, colorPalatte);
-
   const pattern = {
-    tiles,
-    gap: 0,
-    initialTile,
+    tiles: [],
+    colorPalatte,
   }
 
-  return { pattern, colorPalatte };
+  const depth = 3;
+  const gap = 2;
+
+  generatePattern(pattern, initialTile, depth);
+
+  return { pattern, depth, initialTile, gap };
 }
 
-function update({ pattern, colorPalatte }) {
+function update({ pattern, initialTile, depth }) {
   if (r.IsKeyPressed(r.KEY_SPACE)) {
     pattern.tiles = [];
-    pattern.tiles = generateTiles(pattern.tiles, pattern.initialTile, 4, colorPalatte);
+    pattern = generatePattern(pattern, initialTile, depth);
   }
 }
 
@@ -129,12 +138,12 @@ const drawTile = function (tile, gap) {
 
 function draw(world) {
   r.BeginDrawing();
-  r.ClearBackground(r.WHITE);
+  r.ClearBackground(r.BLACK);
 
-  const { pattern } = world;
+  const { pattern, gap } = world;
 
   for (const tile of pattern.tiles) {
-    drawTile(tile, pattern.gap);
+    drawTile(tile, gap);
   }
 
   r.EndDrawing();
